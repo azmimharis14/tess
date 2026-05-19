@@ -134,6 +134,10 @@
             transform: translateY(4px); box-shadow: 0 0 0 #BAE6FD;
         }
 
+        /* Simon Says */
+        .simon-btn { transition: all 0.2s; opacity: 0.5; }
+        .simon-btn.active { opacity: 1; transform: scale(1.05); box-shadow: 0 0 15px rgba(255,255,255,0.8); }
+
         /* Custom Audio Progress Bar */
         input[type="range"] {
             -webkit-appearance: none;
@@ -363,6 +367,49 @@
             <p id="scan-result" class="font-bold text-sky-600"></p>
         </section>
 
+        <h1 class="text-2xl comic-font text-center text-sky-600 mt-10 mb-4">Makin Ke Bawah Makin Seru! 🚀</h1>
+
+        <!-- Game 10: Burung Biru (Flappy) -->
+        <section class="glass-panel p-5">
+            <h2 class="text-lg font-bold mb-2 flex justify-between">
+                <span><i class="fas fa-kiwi-bird text-sky-500"></i> Burung Biru</span>
+                <span id="score-flappy" class="text-sky-500">0</span>
+            </h2>
+            <p class="text-xs mb-3 text-sky-700">Jangan sampai nabrak pipa! Tap layar buat terbang.</p>
+            <div class="flex justify-center mb-4 relative">
+                <canvas id="flappy-canvas" width="280" height="300" class="bg-sky-100 border-4 border-sky-300 rounded-lg shadow-inner w-full touch-none"></canvas>
+                <div id="flappy-overlay" class="absolute inset-0 flex items-center justify-center bg-sky-900/20 rounded-lg pointer-events-none">
+                    <span class="font-bold text-white text-xl shadow-sm">Tap Mulai!</span>
+                </div>
+            </div>
+            <button onpointerdown="jumpFlappy()" class="w-full bg-sky-400 text-white py-3 rounded-xl font-bold active:bg-sky-600 active:scale-95 transition-all shadow-md">LOMPAT! 🕊️</button>
+        </section>
+
+        <!-- Game 11: Ikutin Pola (Simon Says) -->
+        <section class="glass-panel p-5 text-center">
+            <h2 class="text-lg font-bold mb-2 text-left"><i class="fas fa-brain text-sky-500"></i> Ingat Polanya</h2>
+            <p class="text-xs mb-3 text-sky-700 text-left">Hafalin urutan nyala warnanya, terus pencet ulang. Level <span id="simon-level" class="font-bold">1</span></p>
+            <div class="grid grid-cols-2 gap-3 max-w-[200px] mx-auto mb-4">
+                <button id="simon-0" onclick="simonTap(0)" class="simon-btn w-full aspect-square bg-red-400 rounded-tl-full border-4 border-white shadow"></button>
+                <button id="simon-1" onclick="simonTap(1)" class="simon-btn w-full aspect-square bg-sky-400 rounded-tr-full border-4 border-white shadow"></button>
+                <button id="simon-2" onclick="simonTap(2)" class="simon-btn w-full aspect-square bg-emerald-400 rounded-bl-full border-4 border-white shadow"></button>
+                <button id="simon-3" onclick="simonTap(3)" class="simon-btn w-full aspect-square bg-yellow-400 rounded-br-full border-4 border-white shadow"></button>
+            </div>
+            <button onclick="startSimon()" class="w-full bg-sky-100 text-sky-600 py-2 rounded-full font-bold">Mulai Ingat</button>
+        </section>
+
+        <!-- Game 12: Tebak Angka -->
+        <section class="glass-panel p-5 text-center">
+            <h2 class="text-lg font-bold mb-2 text-left"><i class="fas fa-question-circle text-sky-500"></i> Tebak Angka 1-100</h2>
+            <p class="text-xs mb-3 text-sky-700 text-left">Aku lagi mikirin satu angka dari 1 sampai 100. Coba tebak!</p>
+            <div class="flex gap-2 mb-3">
+                <input type="number" id="guess-input" placeholder="Tebak angkanya..." class="flex-1 px-4 py-2 rounded-xl border-2 border-sky-200 outline-none focus:border-sky-500 text-sky-800">
+                <button onclick="checkGuess()" class="bg-sky-500 text-white px-4 py-2 rounded-xl font-bold active:bg-sky-600">Tebak</button>
+            </div>
+            <p id="guess-hint" class="font-bold text-sky-600 text-sm h-5">Mulai main aja!</p>
+            <button onclick="initGuessGame()" class="w-full mt-3 bg-sky-100 text-sky-600 py-2 rounded-full font-bold text-xs">Nyerah / Ulang</button>
+        </section>
+
         <!-- 100 BUTTONS SECTION (The Scrolling Challenge) -->
         <h1 class="text-2xl comic-font text-center text-sky-600 mt-12 mb-2">100 Tombol Misteri 🎁</h1>
         <p class="text-center text-sm text-sky-700 mb-6 px-4">Scroll terus ke bawah! Setiap tombol punya kejutan acak (ada tebak-tebakan, warna berubah, dll). Coba pencet semuanya!</p>
@@ -460,6 +507,8 @@
             generate100Buttons();
             
             initSnake();
+            initGuessGame();
+            initFlappy();
             
             fireConfetti();
         }
@@ -958,6 +1007,191 @@
         }
         function clearCanvas() { ctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height); }
         function changeColor(c) { currentColor = c; }
+
+        // === GAME 10: BURUNG BIRU (FLAPPY) ===
+        const flappyCanvas = document.getElementById('flappy-canvas');
+        const fCtx = flappyCanvas.getContext('2d');
+        let fGravity = 0.6;
+        let fVelocity = 0;
+        let birdY = 150;
+        let birdX = 50;
+        let pipes = [];
+        let fScore = 0;
+        let fTimer;
+        let fGameActive = false;
+
+        function initFlappy() {
+            fCtx.fillStyle = "#E0F2FE";
+            fCtx.fillRect(0, 0, flappyCanvas.width, flappyCanvas.height);
+            fCtx.font = "30px Arial";
+            fCtx.fillText("🕊️", birdX, birdY);
+        }
+
+        function jumpFlappy() {
+            if(!fGameActive) {
+                startFlappy();
+                return;
+            }
+            fVelocity = -8;
+            if(navigator.vibrate) navigator.vibrate(15);
+        }
+
+        function startFlappy() {
+            clearInterval(fTimer);
+            birdY = 150; fVelocity = 0; pipes = []; fScore = 0;
+            document.getElementById('score-flappy').innerText = fScore;
+            document.getElementById('flappy-overlay').classList.add('hidden');
+            fGameActive = true;
+            pipes.push({x: flappyCanvas.width, y: Math.floor(Math.random()*150) + 20});
+            fTimer = setInterval(updateFlappy, 30);
+        }
+
+        function updateFlappy() {
+            fCtx.fillStyle = "#E0F2FE";
+            fCtx.fillRect(0, 0, flappyCanvas.width, flappyCanvas.height);
+            
+            // Bird
+            fVelocity += fGravity;
+            birdY += fVelocity;
+            fCtx.font = "30px Arial";
+            fCtx.fillText("🕊️", birdX, birdY);
+
+            // Pipes
+            for(let i=0; i<pipes.length; i++) {
+                pipes[i].x -= 4;
+                fCtx.fillStyle = "#38BDF8";
+                fCtx.fillRect(pipes[i].x, 0, 40, pipes[i].y); // Top pipe
+                fCtx.fillRect(pipes[i].x, pipes[i].y + 100, 40, flappyCanvas.height); // Bottom pipe
+
+                // Collision
+                if(birdX + 25 > pipes[i].x && birdX < pipes[i].x + 40 &&
+                  (birdY - 20 < pipes[i].y || birdY + 10 > pipes[i].y + 100)) {
+                    endFlappy();
+                }
+
+                // Score
+                if(pipes[i].x === 50) {
+                    fScore++;
+                    document.getElementById('score-flappy').innerText = fScore;
+                }
+            }
+
+            if(pipes[pipes.length-1].x < flappyCanvas.width - 150) {
+                pipes.push({x: flappyCanvas.width, y: Math.floor(Math.random()*150) + 20});
+            }
+
+            if(birdY > flappyCanvas.height || birdY < -20) endFlappy();
+        }
+
+        function endFlappy() {
+            clearInterval(fTimer);
+            fGameActive = false;
+            document.getElementById('flappy-overlay').classList.remove('hidden');
+            document.getElementById('flappy-overlay').innerHTML = `<span class="font-bold text-white text-xl shadow-sm text-center">Nabrak!<br>Skor: ${fScore}<br><span class="text-sm">Tap Mulai</span></span>`;
+            if(navigator.vibrate) navigator.vibrate(100);
+        }
+
+        // === GAME 11: SIMON SAYS ===
+        let simonSeq = [];
+        let playerSeq = [];
+        let simonLevel = 0;
+        let simonActive = false;
+
+        function startSimon() {
+            simonSeq = [];
+            playerSeq = [];
+            simonLevel = 0;
+            simonActive = false;
+            nextSimonLevel();
+        }
+
+        function nextSimonLevel() {
+            playerSeq = [];
+            simonLevel++;
+            document.getElementById('simon-level').innerText = simonLevel;
+            simonSeq.push(Math.floor(Math.random() * 4));
+            playSimonSeq();
+        }
+
+        function playSimonSeq() {
+            simonActive = false;
+            let i = 0;
+            const interval = setInterval(() => {
+                flashSimon(simonSeq[i]);
+                i++;
+                if(i >= simonSeq.length) {
+                    clearInterval(interval);
+                    simonActive = true;
+                }
+            }, 800);
+        }
+
+        function flashSimon(id) {
+            const btn = document.getElementById(`simon-${id}`);
+            btn.classList.add('active');
+            if(audioCtx) {
+                const osc = audioCtx.createOscillator();
+                osc.connect(audioCtx.destination);
+                osc.frequency.value = 200 + (id * 100);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+            }
+            setTimeout(() => btn.classList.remove('active'), 400);
+        }
+
+        function simonTap(id) {
+            if(!simonActive) return;
+            flashSimon(id);
+            playerSeq.push(id);
+            
+            if(playerSeq[playerSeq.length-1] !== simonSeq[playerSeq.length-1]) {
+                showModal("Salah Pencet!", `Level ingatanmu sampai level ${simonLevel-1}. Lumayan lah!`);
+                simonActive = false;
+                return;
+            }
+            
+            if(playerSeq.length === simonSeq.length) {
+                simonActive = false;
+                setTimeout(nextSimonLevel, 1000);
+            }
+        }
+
+        // === GAME 12: TEBAK ANGKA ===
+        let targetNumber = 0;
+        let guessAttempts = 0;
+
+        function initGuessGame() {
+            targetNumber = Math.floor(Math.random() * 100) + 1;
+            guessAttempts = 0;
+            document.getElementById('guess-hint').innerText = "Angka di-reset. Ayo tebak (1-100)!";
+            document.getElementById('guess-hint').className = "font-bold text-sky-600 text-sm h-5";
+            document.getElementById('guess-input').value = '';
+        }
+
+        function checkGuess() {
+            const input = document.getElementById('guess-input');
+            const hint = document.getElementById('guess-hint');
+            const val = parseInt(input.value);
+            
+            if(isNaN(val) || val < 1 || val > 100) {
+                hint.innerText = "Masukkan angka 1-100!";
+                return;
+            }
+            
+            guessAttempts++;
+            if(val === targetNumber) {
+                hint.innerText = `Benar! Cuma butuh ${guessAttempts} kali tebak 🎉`;
+                hint.className = "font-bold text-emerald-500 text-sm h-5 animate-bounce";
+                burstConfetti();
+            } else if(val < targetNumber) {
+                hint.innerText = `Terlalu KECIL dari tebakan ke-${guessAttempts}`;
+                hint.className = "font-bold text-red-500 text-sm h-5";
+            } else {
+                hint.innerText = `Terlalu BESAR dari tebakan ke-${guessAttempts}`;
+                hint.className = "font-bold text-red-500 text-sm h-5";
+            }
+            input.value = '';
+            input.focus();
+        }
 
         // === 100 TOMBOL MISTERI ===
         const jokes = [
