@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Anti-Badmood 🧊</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=Fredoka+One&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #F0F9FF;
+            color: #0369A1;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+            overscroll-behavior-y: none; /* Cegah pull-to-refresh di iPhone */
+        }
+        
+        h1, h2, h3, .comic-font {
+            font-family: 'Fredoka One', cursive;
+        }
+
+        .blob-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; opacity: 0.5;
+            background-image: 
+                radial-gradient(circle at 15% 25%, #BAE6FD 0%, transparent 25%),
+                radial-gradient(circle at 85% 75%, #7DD3FC 0%, transparent 25%),
+                radial-gradient(circle at 50% 50%, #E0F2FE 0%, transparent 50%);
+            animation: pulse 15s infinite alternate ease-in-out;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.1); }
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            border-radius: 28px;
+            box-shadow: 0 10px 30px rgba(3, 105, 161, 0.08);
+            margin-bottom: 1.5rem;
+        }
+
+        .floating { animation: floating 3s ease-in-out infinite; }
+        @keyframes floating {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* Modal Custom (Pengganti Alert) */
+        #custom-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(3, 105, 161, 0.4); backdrop-filter: blur(4px);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 10000; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+        }
+        #custom-modal.show { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background: white; padding: 24px; border-radius: 24px;
+            max-width: 80%; text-align: center; border: 4px solid #7DD3FC;
+            transform: scale(0.8); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #custom-modal.show .modal-content { transform: scale(1); }
+
+        /* Games Styling */
+        .game-board {
+            width: 100%; aspect-ratio: 1;
+            background: #E0F2FE; border-radius: 20px; border: 3px dashed #7DD3FC;
+            position: relative; overflow: hidden;
+        }
+        
+        /* Whack a mole */
+        .mole-hole {
+            background: #BAE6FD; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: inset 0 5px 10px rgba(3, 105, 161, 0.2);
+            cursor: pointer;
+        }
+        .mole {
+            font-size: 2rem; transform: translateY(100%); transition: transform 0.1s;
+        }
+        .mole.up { transform: translateY(0); }
+
+        /* Tic Tac Toe */
+        .ttt-cell {
+            background: white; border-radius: 12px;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 3rem; font-family: 'Fredoka One'; cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05); color: #0284C7;
+        }
+
+        /* Memory Game */
+        .memory-card {
+            background: #7DD3FC; border-radius: 12px;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 2rem; cursor: pointer; transition: transform 0.3s;
+            transform-style: preserve-3d;
+        }
+        .memory-card.flipped { background: white; transform: rotateY(180deg); }
+        .memory-card .emoji { display: none; transform: rotateY(180deg); }
+        .memory-card.flipped .emoji { display: block; }
+
+        /* Bubbles */
+        .bubble {
+            position: absolute; border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), rgba(56, 189, 248, 0.5));
+            box-shadow: inset 0 0 10px rgba(255,255,255,0.8), 0 5px 15px rgba(3,105,161,0.2);
+            cursor: pointer; transition: transform 0.1s;
+        }
+        .bubble:active { transform: scale(0.8); }
+
+        /* Canvas Draw */
+        #draw-canvas {
+            width: 100%; height: 250px; background: white;
+            border-radius: 20px; border: 2px solid #BAE6FD;
+            touch-action: none; cursor: crosshair;
+        }
+        
+        .hide { display: none !important; }
+        #confetti { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+        
+        /* 100 Buttons Grid */
+        .btn-mystery {
+            background: white; border: 2px solid #BAE6FD; color: #0284C7;
+            border-radius: 12px; padding: 10px 0; font-weight: bold;
+            box-shadow: 0 4px 0 #BAE6FD; transition: all 0.1s;
+        }
+        .btn-mystery:active {
+            transform: translateY(4px); box-shadow: 0 0 0 #BAE6FD;
+        }
+
+        /* Custom Audio Progress Bar */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type="range"]:focus {
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #BAE6FD;
+            border-radius: 3px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            height: 14px;
+            width: 14px;
+            border-radius: 50%;
+            background: #0284C7;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -4px;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-6 pb-24 max-w-md mx-auto">
+    <div class="blob-bg"></div>
+    <canvas id="confetti"></canvas>
+
+    <!-- Hidden Local Audio Element -->
+    <audio id="bg-music" loop>
+        <source src="Manchild_spotdown.org.mp3" type="audio/mpeg">
+        Browser kamu tidak mendukung pemutaran lagu ini.
+    </audio>
+
+    <!-- Custom Modal -->
+    <div id="custom-modal">
+        <div class="modal-content">
+            <h3 id="modal-title" class="text-xl comic-font text-sky-600 mb-2">Info!</h3>
+            <p id="modal-text" class="text-sky-800 mb-6 font-semibold"></p>
+            <button onclick="closeModal()" class="bg-sky-500 text-white px-6 py-2 rounded-full font-bold w-full">Oke</button>
+        </div>
+    </div>
+
+    <!-- Welcome Section -->
+    <div id="welcome-screen" class="min-h-[90vh] flex flex-col justify-center items-center text-center">
+        <div class="text-6xl mb-6 floating">🧊</div>
+        <h1 class="text-4xl mb-3 comic-font text-sky-600">Hai Dayang!</h1>
+        <p class="text-lg mb-2 font-semibold text-sky-800">Lagi badmood parah ya?</p>
+        <p class="text-sm mb-10 text-sky-600 opacity-80 px-6">Daripada pusing mikirin yang bikin kesel, mending scroll ke bawah mainin ini semua.</p>
+        <button onclick="startJourney()" class="bg-sky-500 text-white px-8 py-4 rounded-full font-bold text-xl shadow-xl shadow-sky-200 hover:bg-sky-600 active:scale-95 transition-all border-4 border-sky-300">
+            Buka Sekarang 🚀
+        </button>
+    </div>
+
+    <!-- Main Content -->
+    <div id="main-content" class="hide space-y-6 mt-2">
+        <header class="text-center mb-6 pt-4">
+            <h1 class="text-3xl comic-font text-sky-600 mb-1">Zona Santai 🐳</h1>
+            <p class="text-xs font-bold text-sky-400 bg-sky-100 inline-block px-3 py-1 rounded-full">Panjang banget ke bawah nih</p>
+        </header>
+
+        <!-- Custom Music Player Section (Local MP3) -->
+        <section class="glass-panel p-5">
+            <div class="flex items-center gap-4 mb-3">
+                <div class="w-12 h-12 bg-sky-200 rounded-2xl flex items-center justify-center animate-spin" style="animation-duration: 6s;" id="music-disc">
+                    <i class="fas fa-compact-disc text-sky-600 text-2xl"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <h3 class="font-bold text-sm text-sky-800 truncate">Bruno Mars - Manchild 🎵</h3>
+                    <p class="text-xs text-sky-500">Lagu Spesial Buat Dayang</p>
+                </div>
+                <button onclick="togglePlay()" class="w-10 h-10 bg-sky-500 text-white rounded-full flex items-center justify-center shadow active:scale-90 transition-transform" id="btn-play-pause">
+                    <i class="fas fa-pause" id="play-icon"></i>
+                </button>
+            </div>
+            
+            <!-- Progress Bar -->
+            <div class="flex items-center gap-2">
+                <span class="text-[10px] text-sky-600" id="current-time">0:00</span>
+                <input type="range" id="progress-bar" value="0" max="100" step="1" oninput="seekMusic(this.value)">
+                <span class="text-[10px] text-sky-600" id="total-duration">0:00</span>
+            </div>
+        </section>
+
+        <!-- GAMES SECTION -->
+        <h1 class="text-2xl comic-font text-center text-sky-600 mt-10 mb-4">Mulai Main Mini Games! 🎮</h1>
+
+        <!-- Game 1: Pukul Hama -->
+        <section class="glass-panel p-5">
+            <h2 class="text-lg font-bold mb-2 flex justify-between">
+                <span><i class="fas fa-hammer text-sky-500"></i> Pukul Kecoak</span>
+                <span id="score-mole" class="text-sky-500">Skor: 0</span>
+            </h2>
+            <p class="text-xs mb-3 text-sky-700">Anggap aja kecoaknya itu yang bikin kamu kesel.</p>
+            <div class="grid grid-cols-3 gap-2 game-board p-2" id="mole-board">
+                <!-- Moles generated by JS -->
+            </div>
+            <button onclick="startMoleGame()" class="w-full mt-4 bg-sky-100 text-sky-600 py-2 rounded-full font-bold">Mulai Pukul!</button>
+        </section>
+
+        <!-- Game 2: Tic Tac Toe -->
+        <section class="glass-panel p-5">
+            <h2 class="text-lg font-bold mb-2 flex justify-between">
+                <span><i class="fas fa-hashtag text-sky-500"></i> Tic-Tac-Toe</span>
+                <span id="ttt-status" class="text-sky-500 text-sm">Giliranmu (X)</span>
+            </h2>
+            <p class="text-xs mb-3 text-sky-700">Lawan HP-mu sendiri. Coba menang kalau bisa.</p>
+            <div class="grid grid-cols-3 gap-2 game-board bg-sky-200 p-2 border-none" id="ttt-board">
+                <!-- TTT Cells -->
+            </div>
+            <button onclick="resetTTT()" class="w-full mt-4 bg-sky-100 text-sky-600 py-2 rounded-full font-bold">Ulang Game</button>
+        </section>
+
+        <!-- Game 3: Memory Match -->
+        <section class="glass-panel p-5">
+            <h2 class="text-lg font-bold mb-2"><i class="fas fa-th text-sky-500"></i> Tebak Kartu Kembar</h2>
+            <p class="text-xs mb-3 text-sky-700">Latih fokus biar ga kepikiran yang lain.</p>
+            <div class="grid grid-cols-4 gap-2 game-board p-2" id="memory-board">
+                <!-- Memory Cards -->
+            </div>
+            <button onclick="initMemoryGame()" class="w-full mt-4 bg-sky-100 text-sky-600 py-2 rounded-full font-bold">Acak Kartu</button>
+        </section>
+
+        <!-- Game 4: Bubble Wrap -->
+        <section class="glass-panel p-5">
+            <h2 class="text-lg font-bold mb-2 flex justify-between">
+                <span><i class="fas fa-bullseye text-sky-500"></i> Pecahin Balon</span>
+                <span id="score-bubble" class="text-sky-500">0</span>
+            </h2>
+            <p class="text-xs mb-3 text-sky-700">Tap-tap terus layar hapenya!</p>
+            <div id="bubble-area" class="game-board"></div>
+        </section>
+
+        <!-- Coret-coret / Drawing -->
+        <section class="glass-panel p-5">
+            <h2 class="text-lg font-bold mb-2 flex justify-between items-center">
+                <span><i class="fas fa-paintbrush text-sky-500"></i> Coret-Coret Aja</span>
+                <button onclick="clearCanvas()" class="text-xs bg-sky-100 text-sky-600 px-3 py-1 rounded-full font-bold">Hapus</button>
+            </h2>
+            <p class="text-xs mb-3 text-sky-700">Luapin aja uneg-unegnya di sini. Gambar abstrak bebas.</p>
+            <canvas id="draw-canvas"></canvas>
+            <div class="flex gap-2 mt-3 justify-center">
+                <button onclick="changeColor('#0369A1')" class="w-8 h-8 rounded-full bg-sky-700 border-2 border-white shadow"></button>
+                <button onclick="changeColor('#38BDF8')" class="w-8 h-8 rounded-full bg-sky-400 border-2 border-white shadow"></button>
+                <button onclick="changeColor('#10B981')" class="w-8 h-8 rounded-full bg-emerald-500 border-2 border-white shadow"></button>
+                <button onclick="changeColor('#EF4444')" class="w-8 h-8 rounded-full bg-red-500 border-2 border-white shadow"></button>
+            </div>
+        </section>
+
+        <h1 class="text-2xl comic-font text-center text-sky-600 mt-10 mb-4">Masih Kurang? Ini Game Lagi! 🧩</h1>
+
+        <!-- Game 5: Piano Air -->
+        <section class="glass-panel p-5">
+            <h2 class="text-lg font-bold mb-2"><i class="fas fa-music text-sky-500"></i> Piano Air</h2>
+            <p class="text-xs mb-3 text-sky-700">Pencet-pencet aja bikin lagu ngasal.</p>
+            <div class="flex justify-between gap-1 h-32">
+                <div onpointerdown="playNote(261.63, this)" class="bg-sky-200 w-full rounded-b-xl border-t-8 border-sky-400 active:bg-sky-400 transition-colors shadow"></div>
+                <div onpointerdown="playNote(293.66, this)" class="bg-sky-200 w-full rounded-b-xl border-t-8 border-sky-400 active:bg-sky-400 transition-colors shadow"></div>
+                <div onpointerdown="playNote(329.63, this)" class="bg-sky-200 w-full rounded-b-xl border-t-8 border-sky-400 active:bg-sky-400 transition-colors shadow"></div>
+                <div onpointerdown="playNote(349.23, this)" class="bg-sky-200 w-full rounded-b-xl border-t-8 border-sky-400 active:bg-sky-400 transition-colors shadow"></div>
+                <div onpointerdown="playNote(392.00, this)" class="bg-sky-200 w-full rounded-b-xl border-t-8 border-sky-400 active:bg-sky-400 transition-colors shadow"></div>
+                <div onpointerdown="playNote(440.00, this)" class="bg-sky-200 w-full rounded-b-xl border-t-8 border-sky-400 active:bg-sky-400 transition-colors shadow"></div>
+                <div onpointerdown="playNote(493.88, this)" class="bg-sky-200 w-full rounded-b-xl border-t-8 border-sky-400 active:bg-sky-400 transition-colors shadow"></div>
+            </div>
+        </section>
+
+        <!-- Game 6: Suit Lawan HP -->
+        <section class="glass-panel p-5 text-center">
+            <h2 class="text-lg font-bold mb-2 text-left"><i class="fas fa-hand-rock text-sky-500"></i> Batu Gunting Kertas</h2>
+            <p class="text-xs mb-3 text-sky-700 text-left">Ayo suit, yang kalah dapet hukuman (bohongan).</p>
+            <div class="flex justify-center gap-4 mb-4">
+                <button onclick="playRPS('batu')" class="text-4xl bg-white p-4 rounded-full shadow-md active:scale-90 border-2 border-sky-200">✊</button>
+                <button onclick="playRPS('gunting')" class="text-4xl bg-white p-4 rounded-full shadow-md active:scale-90 border-2 border-sky-200">✌️</button>
+                <button onclick="playRPS('kertas')" class="text-4xl bg-white p-4 rounded-full shadow-md active:scale-90 border-2 border-sky-200">🖐️</button>
+            </div>
+            <div id="rps-result" class="text-lg font-bold text-sky-600 bg-sky-100 py-2 rounded-xl">Pilih tanganmu!</div>
+        </section>
+
+        <!-- Game 7: Snake Game (Ular Biru) -->
+        <section class="glass-panel p-5">
+            <h2 class="text-lg font-bold mb-2 flex justify-between">
+                <span><i class="fas fa-link text-sky-500"></i> Ular Biru</span>
+                <span id="score-snake" class="text-sky-500">0</span>
+            </h2>
+            <p class="text-xs mb-3 text-sky-700">Makan kotak birunya, jangan tabrak tembok!</p>
+            <div class="flex justify-center mb-4">
+                <canvas id="snake-canvas" width="240" height="240" class="bg-sky-50 border-4 border-sky-300 rounded-lg shadow-inner"></canvas>
+            </div>
+            <div class="grid grid-cols-3 gap-2 px-8">
+                <div></div>
+                <button onpointerdown="changeSnakeDir('UP')" class="bg-sky-400 text-white py-3 rounded-lg active:bg-sky-600 font-bold shadow-md"><i class="fas fa-arrow-up"></i></button>
+                <div></div>
+                <button onpointerdown="changeSnakeDir('LEFT')" class="bg-sky-400 text-white py-3 rounded-lg active:bg-sky-600 font-bold shadow-md"><i class="fas fa-arrow-left"></i></button>
+                <button onpointerdown="changeSnakeDir('DOWN')" class="bg-sky-400 text-white py-3 rounded-lg active:bg-sky-600 font-bold shadow-md"><i class="fas fa-arrow-down"></i></button>
+                <button onpointerdown="changeSnakeDir('RIGHT')" class="bg-sky-400 text-white py-3 rounded-lg active:bg-sky-600 font-bold shadow-md"><i class="fas fa-arrow-right"></i></button>
+            </div>
+            <button onclick="startSnake()" class="w-full mt-4 bg-sky-100 text-sky-600 py-2 rounded-full font-bold">Mulai / Ulang Game</button>
+        </section>
+
+        <!-- Game 8: Rolet Makanan -->
+        <section class="glass-panel p-5 text-center overflow-hidden relative">
+            <h2 class="text-lg font-bold mb-2 text-left"><i class="fas fa-sync text-sky-500"></i> Rolet Keputusan</h2>
+            <p class="text-xs mb-3 text-sky-700 text-left">Pusing mikir mau apa? Putar aja ini.</p>
+            <div class="relative w-48 h-48 mx-auto my-4">
+                <div id="wheel" class="w-full h-full rounded-full border-4 border-sky-400 shadow-lg relative transition-transform duration-[3000ms] ease-out flex items-center justify-center bg-gradient-to-tr from-sky-200 to-sky-100">
+                    <span class="font-bold text-sky-800 text-sm p-4 text-center">Boba / Es Krim / Coklat / Tidur / Seblak</span>
+                </div>
+                <div class="absolute top-0 left-1/2 -translate-x-1/2 -mt-2 text-red-500 text-3xl z-10 rotate-180">🔻</div>
+            </div>
+            <button onclick="spinWheel()" class="bg-sky-500 text-white px-8 py-3 rounded-full font-bold shadow-md active:bg-sky-600">Putar Rolet!</button>
+        </section>
+
+        <!-- Kalkulator Mood -->
+        <section class="glass-panel p-5 text-center">
+            <h2 class="text-lg font-bold mb-2 text-left"><i class="fas fa-calculator text-sky-500"></i> Kalkulator Mood</h2>
+            <p class="text-xs mb-3 text-sky-700 text-left">Scan jarimu buat tau tingkat badmood-mu sekarang.</p>
+            <button id="scan-btn" onpointerdown="startScan()" onpointerup="stopScan()" class="w-24 h-24 rounded-full bg-sky-100 border-4 border-sky-300 shadow-inner flex items-center justify-center mx-auto text-4xl mb-3 active:bg-sky-200 transition-all">
+                ☝️
+            </button>
+            <p class="text-xs text-sky-500 mb-2">Tahan tombol di atas selama 3 detik!</p>
+            <div id="scan-bar-container" class="w-full bg-gray-200 rounded-full h-3 mb-2 hidden">
+                <div id="scan-bar" class="bg-sky-500 h-3 rounded-full" style="width: 0%"></div>
+            </div>
+            <p id="scan-result" class="font-bold text-sky-600"></p>
+        </section>
+
+        <!-- 100 BUTTONS SECTION (The Scrolling Challenge) -->
+        <h1 class="text-2xl comic-font text-center text-sky-600 mt-12 mb-2">100 Tombol Misteri 🎁</h1>
+        <p class="text-center text-sm text-sky-700 mb-6 px-4">Scroll terus ke bawah! Setiap tombol punya kejutan acak (ada tebak-tebakan, warna berubah, dll). Coba pencet semuanya!</p>
+        
+        <div class="glass-panel p-4">
+            <div id="grid-100" class="grid grid-cols-4 sm:grid-cols-5 gap-3">
+                <!-- 100 buttons will be injected here by JS -->
+            </div>
+        </div>
+
+        <footer class="text-center text-xs font-bold text-sky-400 opacity-80 mt-12 pb-8">
+            Scroll selesai! Semoga moodnya udah baikan ya Dayang. 🧊✨
+        </footer>
+    </div>
+
+    <script>
+        // --- Custom Audio Controller ---
+        const bgMusic = document.getElementById('bg-music');
+        const playIcon = document.getElementById('play-icon');
+        const progressBar = document.getElementById('progress-bar');
+        const currentTimeDisplay = document.getElementById('current-time');
+        const totalDurationDisplay = document.getElementById('total-duration');
+        const musicDisc = document.getElementById('music-disc');
+
+        // Update progress bar & time
+        bgMusic.addEventListener('timeupdate', () => {
+            const current = bgMusic.currentTime;
+            const duration = bgMusic.duration || 0;
+            progressBar.value = (current / duration) * 100 || 0;
+            
+            currentTimeDisplay.innerText = formatTime(current);
+            totalDurationDisplay.innerText = formatTime(duration);
+        });
+
+        bgMusic.addEventListener('loadedmetadata', () => {
+            totalDurationDisplay.innerText = formatTime(bgMusic.duration);
+        });
+
+        function formatTime(secs) {
+            const min = Math.floor(secs / 60);
+            const sec = Math.floor(secs % 60);
+            return `${min}:${sec < 10 ? '0' : ''}${sec}`;
+        }
+
+        function togglePlay() {
+            if (bgMusic.paused) {
+                bgMusic.play().then(() => {
+                    playIcon.className = 'fas fa-pause';
+                    musicDisc.classList.add('animate-spin');
+                }).catch(err => {
+                    console.log("Audio play failed:", err);
+                });
+            } else {
+                bgMusic.pause();
+                playIcon.className = 'fas fa-play';
+                musicDisc.classList.remove('animate-spin');
+            }
+        }
+
+        function seekMusic(val) {
+            const duration = bgMusic.duration || 0;
+            bgMusic.currentTime = (val / 100) * duration;
+        }
+
+        // --- Modal Helper ---
+        function showModal(title, text) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-text').innerText = text;
+            document.getElementById('custom-modal').classList.add('show');
+            if(navigator.vibrate) navigator.vibrate(50);
+        }
+        function closeModal() {
+            document.getElementById('custom-modal').classList.remove('show');
+        }
+
+        function startJourney() {
+            document.getElementById('welcome-screen').classList.add('hide');
+            document.getElementById('main-content').classList.remove('hide');
+            
+            // Auto play local mp3 music on first click (gesture bypass)
+            bgMusic.volume = 0.5;
+            bgMusic.play().then(() => {
+                playIcon.className = 'fas fa-pause';
+                musicDisc.classList.add('animate-spin');
+            }).catch(e => {
+                console.log("Auto-playback was blocked or file not ready, click play manually inside panel.");
+            });
+
+            // Initialize all components
+            initMoleGame();
+            initTTT();
+            initMemoryGame();
+            initBubbleGame();
+            initCanvas();
+            generate100Buttons();
+            
+            initSnake();
+            
+            fireConfetti();
+        }
+
+        // === GAME 1: WHACK A MOLE ===
+        let moleScore = 0;
+        let moleTimer;
+        let activeHole = -1;
+        const moleBoard = document.getElementById('mole-board');
+        
+        function initMoleGame() {
+            moleBoard.innerHTML = '';
+            for(let i=0; i<9; i++) {
+                const hole = document.createElement('div');
+                hole.className = 'mole-hole overflow-hidden';
+                
+                const mole = document.createElement('div');
+                mole.className = 'mole';
+                mole.innerText = '🪳'; // Kecoak
+                
+                hole.appendChild(mole);
+                hole.addEventListener('pointerdown', () => whackMole(i, mole));
+                moleBoard.appendChild(hole);
+            }
+        }
+
+        function startMoleGame() {
+            moleScore = 0;
+            document.getElementById('score-mole').innerText = `Skor: ${moleScore}`;
+            clearInterval(moleTimer);
+            
+            let timeLeft = 20; // 20 detik
+            moleTimer = setInterval(() => {
+                // Sembunyikan semua
+                document.querySelectorAll('.mole').forEach(m => m.classList.remove('up'));
+                
+                if(timeLeft <= 0) {
+                    clearInterval(moleTimer);
+                    showModal("Waktu Habis!", `Kamu berhasil mukul ${moleScore} kecoak!`);
+                    return;
+                }
+                
+                // Munculkan random
+                activeHole = Math.floor(Math.random() * 9);
+                const holes = document.querySelectorAll('.mole-hole');
+                holes[activeHole].querySelector('.mole').classList.add('up');
+                
+                timeLeft--;
+            }, 800);
+        }
+
+        function whackMole(index, moleElement) {
+            if(index === activeHole && moleElement.classList.contains('up')) {
+                moleScore++;
+                document.getElementById('score-mole').innerText = `Skor: ${moleScore}`;
+                moleElement.classList.remove('up');
+                activeHole = -1;
+                
+                // Animasi pukul
+                const hole = moleBoard.children[index];
+                hole.style.background = '#FCA5A5'; // Merah sebentar
+                setTimeout(() => hole.style.background = '#BAE6FD', 150);
+                if(navigator.vibrate) navigator.vibrate(30);
+            }
+        }
+
+        // === GAME 2: TIC TAC TOE ===
+        let tttBoard = ['', '', '', '', '', '', '', '', ''];
+        let tttActive = true;
+        const tttContainer = document.getElementById('ttt-board');
+        const tttStatus = document.getElementById('ttt-status');
+
+        function initTTT() {
+            tttContainer.innerHTML = '';
+            tttBoard = ['', '', '', '', '', '', '', '', ''];
+            tttActive = true;
+            tttStatus.innerText = "Giliranmu (X)";
+            
+            for(let i=0; i<9; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'ttt-cell h-20';
+                cell.addEventListener('click', () => makeMove(i, cell));
+                tttContainer.appendChild(cell);
+            }
+        }
+
+        function makeMove(index, cell) {
+            if(tttBoard[index] !== '' || !tttActive) return;
+            
+            tttBoard[index] = 'X';
+            cell.innerText = 'X';
+            cell.style.color = '#0284C7'; // Biru untuk X
+            
+            if(checkWin('X')) {
+                endTTT("Kamu Menang!", "Ternyata kamu lebih pinter dari HP ini.");
+                return;
+            }
+            if(!tttBoard.includes('')) {
+                endTTT("Seri!", "Sama-sama jago nih.");
+                return;
+            }
+
+            tttActive = false;
+            tttStatus.innerText = "HP mikir dulu...";
+            
+            setTimeout(botMove, 500);
+        }
+
+        function botMove() {
+            let emptyIndices = [];
+            for(let i=0; i<9; i++) if(tttBoard[i] === '') emptyIndices.push(i);
+            
+            if(emptyIndices.length > 0) {
+                let randomIndex = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+                tttBoard[randomIndex] = 'O';
+                const cell = tttContainer.children[randomIndex];
+                cell.innerText = 'O';
+                cell.style.color = '#EF4444'; // Merah untuk O
+                
+                if(checkWin('O')) {
+                    endTTT("HP Menang!", "Yah masa kalah sama bot wkwk.");
+                    return;
+                }
+            }
+            
+            tttActive = true;
+            tttStatus.innerText = "Giliranmu (X)";
+        }
+
+        function checkWin(player) {
+            const wins = [ [0,1,2],[3,4,5],[6,7,8], [0,3,6],[1,4,7],[2,5,8], [0,4,8],[2,4,6] ];
+            return wins.some(combo => combo.every(i => tttBoard[i] === player));
+        }
+
+        function endTTT(title, desc) {
+            tttActive = false;
+            tttStatus.innerText = title;
+            setTimeout(() => showModal(title, desc), 300);
+        }
+
+        function resetTTT() { initTTT(); }
+
+        // === GAME 3: MEMORY MATCH ===
+        const emojis = ['🐳','🧊','🫐','🦕','🦋','🐬','🥣','🪁'];
+        let memoryCards = [...emojis, ...emojis];
+        let hasFlippedCard = false;
+        let lockBoard = false;
+        let firstCard, secondCard;
+        let matches = 0;
+
+        function initMemoryGame() {
+            const board = document.getElementById('memory-board');
+            board.innerHTML = '';
+            matches = 0;
+            memoryCards.sort(() => Math.random() - 0.5); // Shuffle
+
+            memoryCards.forEach((emoji, index) => {
+                const card = document.createElement('div');
+                card.className = 'memory-card h-16 sm:h-20';
+                card.dataset.emoji = emoji;
+                
+                const span = document.createElement('span');
+                span.className = 'emoji';
+                span.innerText = emoji;
+                
+                card.appendChild(span);
+                card.addEventListener('click', flipCard);
+                board.appendChild(card);
+            });
+        }
+
+        function flipCard() {
+            if (lockBoard) return;
+            if (this === firstCard) return;
+
+            this.classList.add('flipped');
+
+            if (!hasFlippedCard) {
+                hasFlippedCard = true;
+                firstCard = this;
+                return;
+            }
+
+            secondCard = this;
+            checkForMatch();
+        }
+
+        function checkForMatch() {
+            let isMatch = firstCard.dataset.emoji === secondCard.dataset.emoji;
+            isMatch ? disableCards() : unflipCards();
+        }
+
+        function disableCards() {
+            firstCard.removeEventListener('click', flipCard);
+            secondCard.removeEventListener('click', flipCard);
+            matches++;
+            
+            if(matches === 8) {
+                setTimeout(() => showModal("Wah Keren!", "Ingatanmu bagus juga walau lagi badmood!"), 500);
+                burstConfetti();
+            }
+            resetBoard();
+        }
+
+        // Unflip cards if they do not match
+        function unflipCards() {
+            lockBoard = true;
+            setTimeout(() => {
+                firstCard.classList.remove('flipped');
+                secondCard.classList.remove('flipped');
+                resetBoard();
+            }, 1000);
+        }
+
+        function resetBoard() {
+            [hasFlippedCard, lockBoard] = [false, false];
+            [firstCard, secondCard] = [null, null];
+        }
+
+        // === GAME 4: BUBBLE WRAP ===
+        const bubbleArea = document.getElementById('bubble-area');
+        const bubbleScoreDisplay = document.getElementById('score-bubble');
+        let bubbleScore = 0;
+
+        function initBubbleGame() {
+            bubbleScore = 0;
+            bubbleScoreDisplay.innerText = bubbleScore;
+            bubbleArea.innerHTML = '';
+            
+            // Buat 15 bubble awal
+            for(let i=0; i<15; i++) spawnBubble();
+            
+            // Jaga biar selalu ada bubble
+            setInterval(() => {
+                if(bubbleArea.childElementCount < 20) spawnBubble();
+            }, 600);
+        }
+
+        function spawnBubble() {
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            
+            const size = Math.floor(Math.random() * 30) + 30; // 30-60px
+            bubble.style.width = `${size}px`; bubble.style.height = `${size}px`;
+            
+            // Position relative to area
+            bubble.style.left = `${Math.random() * 80}%`;
+            bubble.style.top = `${Math.random() * 80}%`;
+            
+            bubble.style.animation = `floating ${Math.random() * 2 + 1.5}s ease-in-out infinite`;
+            bubble.style.animationDelay = `${Math.random()}s`;
+
+            bubble.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                bubbleScore++;
+                bubbleScoreDisplay.innerText = bubbleScore;
+                if(navigator.vibrate) navigator.vibrate(20);
+                bubble.remove();
+                
+                // Suara pop buatan (bloop)
+                playPop();
+            });
+
+            bubbleArea.appendChild(bubble);
+        }
+
+        // Sintesis suara Pop sederhana
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playPop() {
+            if(!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.1);
+            
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+        
+        // === GAME 5: PIANO ===
+        function playNote(frequency, element) {
+            if(!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+            
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.5);
+            
+            // Visual feedback
+            element.style.transform = 'translateY(4px)';
+            setTimeout(() => element.style.transform = 'translateY(0)', 100);
+        }
+
+        // === GAME 6: SUIT ===
+        function playRPS(userChoice) {
+            const choices = ['batu', 'gunting', 'kertas'];
+            const botChoice = choices[Math.floor(Math.random() * choices.length)];
+            const resultBox = document.getElementById('rps-result');
+            
+            let resultText = '';
+            if(userChoice === botChoice) resultText = 'Seri! Sama-sama ' + userChoice;
+            else if(
+                (userChoice === 'batu' && botChoice === 'gunting') ||
+                (userChoice === 'gunting' && botChoice === 'kertas') ||
+                (userChoice === 'kertas' && botChoice === 'batu')
+            ) {
+                resultText = `Kamu Menang! HP milih ${botChoice}.`;
+                burstConfetti();
+            } else {
+                resultText = `HP Menang! HP milih ${botChoice}.`;
+            }
+            
+            resultBox.innerText = resultText;
+            resultBox.classList.add('bg-sky-200');
+            setTimeout(() => resultBox.classList.remove('bg-sky-200'), 300);
+        }
+
+        // === GAME 7: SNAKE ===
+        const snakeCanvas = document.getElementById('snake-canvas');
+        const sCtx = snakeCanvas.getContext('2d');
+        const box = 15; // Ukuran kotak
+        let snake = [];
+        let food;
+        let d;
+        let snakeGameLoop;
+        let snakeScore = 0;
+
+        function initSnake() {
+            snakeCanvas.width = 240; snakeCanvas.height = 240;
+            sCtx.fillStyle = "#F0F9FF"; sCtx.fillRect(0, 0, 240, 240);
+        }
+
+        function startSnake() {
+            clearInterval(snakeGameLoop);
+            snake = [];
+            snake[0] = { x: 8 * box, y: 8 * box };
+            food = { x: Math.floor(Math.random()*15+1) * box, y: Math.floor(Math.random()*15+1) * box };
+            d = "RIGHT";
+            snakeScore = 0;
+            document.getElementById('score-snake').innerText = snakeScore;
+            snakeGameLoop = setInterval(drawSnake, 150);
+        }
+
+        function changeSnakeDir(dir) {
+            if(dir === 'UP' && d !== 'DOWN') d = 'UP';
+            else if(dir === 'DOWN' && d !== 'UP') d = 'DOWN';
+            else if(dir === 'LEFT' && d !== 'RIGHT') d = 'LEFT';
+            else if(dir === 'RIGHT' && d !== 'LEFT') d = 'RIGHT';
+        }
+
+        function collisionSnake(head, array) {
+            for(let i = 0; i < array.length; i++) {
+                if(head.x === array[i].x && head.y === array[i].y) return true;
+            }
+            return false;
+        }
+
+        function drawSnake() {
+            sCtx.fillStyle = "#F0F9FF";
+            sCtx.fillRect(0, 0, snakeCanvas.width, snakeCanvas.height);
+
+            for(let i = 0; i < snake.length; i++) {
+                sCtx.fillStyle = (i === 0) ? "#0284C7" : "#38BDF8";
+                sCtx.fillRect(snake[i].x, snake[i].y, box, box);
+                sCtx.strokeStyle = "#F0F9FF";
+                sCtx.strokeRect(snake[i].x, snake[i].y, box, box);
+            }
+
+            // Draw food
+            sCtx.fillStyle = "#EF4444";
+            sCtx.fillRect(food.x, food.y, box, box);
+
+            let snakeX = snake[0].x; let snakeY = snake[0].y;
+
+            if(d === "LEFT") snakeX -= box;
+            if(d === "UP") snakeY -= box;
+            if(d === "RIGHT") snakeX += box;
+            if(d === "DOWN") snakeY += box;
+
+            // Nabrak tembok
+            if(snakeX < 0 || snakeX >= snakeCanvas.width || snakeY < 0 || snakeY >= snakeCanvas.height || collisionSnake({x:snakeX, y:snakeY}, snake)) {
+                clearInterval(snakeGameLoop);
+                showModal("Nabrak!", `Skor Ular kamu: ${snakeScore}. Lumayan lah buat orang yang lagi sakit perut.`);
+                return;
+            }
+
+            if(snakeX === food.x && snakeY === food.y) {
+                snakeScore++;
+                document.getElementById('score-snake').innerText = snakeScore;
+                food = { x: Math.floor(Math.random()*15+1) * box, y: Math.floor(Math.random()*15+1) * box };
+            } else {
+                snake.pop(); // Remove tail
+            }
+
+            let newHead = { x: snakeX, y: snakeY };
+            snake.unshift(newHead);
+        }
+
+        // === GAME 8: ROLET KEPUTUSAN ===
+        let currentRotation = 0;
+        function spinWheel() {
+            const wheel = document.getElementById('wheel');
+            // Putar random antara 1000 - 3000 derajat
+            const spinAmount = Math.floor(Math.random() * 2000) + 1000;
+            currentRotation += spinAmount;
+            wheel.style.transform = `rotate(${currentRotation}deg)`;
+            
+            setTimeout(() => {
+                const results = ["Es Krim! 🍦", "Coklat Dingin! 🍫", "Tidur Aja! 🛏️", "Boba! 🧋", "Mie Instan! 🍜", "Nonton Drakor! 📺"];
+                showModal("Hasil Rolet", `Kata roletnya mending kamu: ${results[Math.floor(Math.random() * results.length)]}`);
+                burstConfetti();
+            }, 3000);
+        }
+
+        // === GAME 9: KALKULATOR MOOD (GIMMICK) ===
+        let scanTimer;
+        let scanProgress = 0;
+        function startScan() {
+            document.getElementById('scan-bar-container').classList.remove('hidden');
+            const bar = document.getElementById('scan-bar');
+            document.getElementById('scan-result').innerText = "Menganalisa jarimu...";
+            scanProgress = 0;
+            
+            scanTimer = setInterval(() => {
+                scanProgress += 2;
+                bar.style.width = `${scanProgress}%`;
+                if(navigator.vibrate && scanProgress % 20 === 0) navigator.vibrate(10);
+                
+                if(scanProgress >= 100) {
+                    clearInterval(scanTimer);
+                    const moods = ["99% BUTUH ES KRIM", "100% SENGGOL BACOK", "80% BUTUH REBAHAN", "OVERLOAD! JAUH-JAUH!"];
+                    document.getElementById('scan-result').innerText = moods[Math.floor(Math.random() * moods.length)];
+                    document.getElementById('scan-result').classList.add('animate-pulse');
+                    if(navigator.vibrate) navigator.vibrate([100, 50, 100]);
+                }
+            }, 50);
+        }
+
+        function stopScan() {
+            clearInterval(scanTimer);
+            if(scanProgress < 100) {
+                document.getElementById('scan-bar').style.width = '0%';
+                document.getElementById('scan-result').innerText = "Gagal. Tahannya harus lamaan!";
+                document.getElementById('scan-bar-container').classList.add('hidden');
+            }
+        }
+
+        // === CANVAS DRAWING ===
+        const drawCanvas = document.getElementById('draw-canvas');
+        const ctx = drawCanvas.getContext('2d');
+        let isDrawing = false; let currentColor = '#0369A1';
+
+        function initCanvas() {
+            drawCanvas.width = drawCanvas.offsetWidth;
+            drawCanvas.height = drawCanvas.offsetHeight;
+            ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = 4;
+            
+            drawCanvas.addEventListener('touchstart', startPos, {passive: false});
+            drawCanvas.addEventListener('touchend', endPos);
+            drawCanvas.addEventListener('touchmove', drawLines, {passive: false});
+            
+            drawCanvas.addEventListener('mousedown', startPos);
+            drawCanvas.addEventListener('mouseup', endPos);
+            drawCanvas.addEventListener('mousemove', drawLines);
+            drawCanvas.addEventListener('mouseleave', endPos);
+        }
+
+        function getPos(e) {
+            const rect = drawCanvas.getBoundingClientRect();
+            if(e.touches) return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
+        function startPos(e) { e.preventDefault(); isDrawing = true; const pos = getPos(e); ctx.beginPath(); ctx.moveTo(pos.x, pos.y); drawLines(e); }
+        function endPos() { isDrawing = false; ctx.beginPath(); }
+        function drawLines(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+            const pos = getPos(e);
+            ctx.strokeStyle = currentColor; ctx.lineTo(pos.x, pos.y); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(pos.x, pos.y);
+        }
+        function clearCanvas() { ctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height); }
+        function changeColor(c) { currentColor = c; }
+
+        // === 100 TOMBOL MISTERI ===
+        const jokes = [
+            "Kuda apa yang bikin capek? Kudaki gunung lewati lembah.",
+            "Kenapa nyamuk bunyinya nging? Kalo ngong itu anjing.",
+            "Hewan apa yang paling hening? Semute.",
+            "Sayur apa yang dingin? Kembang cold.",
+            "Ikan apa yang suka berhenti? Ikan pause."
+        ];
+        
+        function generate100Buttons() {
+            const grid = document.getElementById('grid-100');
+            for(let i = 1; i <= 100; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'btn-mystery text-xs sm:text-sm';
+                btn.innerText = `#${i}`;
+                
+                btn.onclick = () => handleMysteryButton(i, btn);
+                grid.appendChild(btn);
+            }
+        }
+
+        function handleMysteryButton(num, btnElement) {
+            // Random effect
+            const effect = Math.floor(Math.random() * 5);
+            
+            // Visual feedback on button
+            btnElement.style.background = '#7DD3FC';
+            btnElement.style.color = 'white';
+            setTimeout(() => {
+                btnElement.style.background = 'white';
+                btnElement.style.color = '#0284C7';
+            }, 500);
+
+            switch(effect) {
+                case 0:
+                    burstConfetti();
+                    btnElement.innerText = "🎉";
+                    break;
+                case 1:
+                    const joke = jokes[Math.floor(Math.random() * jokes.length)];
+                    showModal(`Tombol #${num}`, joke);
+                    break;
+                case 2:
+                    document.body.style.transform = `rotate(${Math.random() * 4 - 2}deg)`;
+                    setTimeout(() => document.body.style.transform = 'rotate(0deg)', 1000);
+                    btnElement.innerText = "😵‍💫";
+                    break;
+                case 3:
+                    playPop();
+                    btnElement.innerText = "🎶";
+                    break;
+                case 4:
+                    if(num === 100) {
+                        showModal("SELAMAT!", "Kamu rajin banget scroll sampai tombol 100! Keren, badmoodnya harusnya udah hilang nih!");
+                        fireConfetti();
+                    } else {
+                        const words = ["Semangat!", "Keren", "Senyum dong", "Jangan cemberut", "Tarik nafas", "Minum air putih", "Makan es krim sana", "Rebahan aja"];
+                        showModal("Pesan buat kamu", words[Math.floor(Math.random() * words.length)]);
+                    }
+                    break;
+            }
+        }
+
+        // === CONFETTI SYSTEM ===
+        const confCanvas = document.getElementById('confetti');
+        const confCtx = confCanvas.getContext('2d');
+        confCanvas.width = window.innerWidth;
+        confCanvas.height = window.innerHeight;
+
+        let particles = [];
+        const colors = ['#38BDF8', '#7DD3FC', '#E0F2FE', '#ffffff', '#0284C7'];
+
+        function fireConfetti() {
+            particles = [];
+            for (let i = 0; i < 150; i++) particles.push(createParticle());
+            requestAnimationFrame(renderConfetti);
+        }
+
+        function burstConfetti() {
+            for (let i = 0; i < 50; i++) particles.push(createParticle(true));
+            if(particles.length <= 50) requestAnimationFrame(renderConfetti);
+        }
+
+        function createParticle(isBurst = false) {
+            return {
+                x: Math.random() * confCanvas.width,
+                y: isBurst ? confCanvas.height / 2 + (Math.random() * 100 - 50) : -10,
+                r: Math.random() * 5 + 3,
+                dx: Math.random() * 6 - 3,
+                dy: Math.random() * 5 + 2,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                tilt: Math.floor(Math.random() * 10) - 10,
+                tiltAngleIncrement: (Math.random() * 0.07) + 0.05,
+                tiltAngle: 0
+            };
+        }
+
+        function renderConfetti() {
+            confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+            let active = 0;
+            particles.forEach((p) => {
+                p.tiltAngle += p.tiltAngleIncrement;
+                p.y += (Math.cos(p.tiltAngle) + 1 + p.r / 2) / 2;
+                p.x += Math.sin(p.tiltAngle) * 2;
+
+                if (p.y <= confCanvas.height) {
+                    active++;
+                    confCtx.beginPath();
+                    confCtx.lineWidth = p.r;
+                    confCtx.strokeStyle = p.color;
+                    confCtx.moveTo(p.x + p.tilt + p.r, p.y);
+                    confCtx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r);
+                    confCtx.stroke();
+                }
+            });
+            if (active > 0) requestAnimationFrame(renderConfetti);
+        }
+        
+        // Handle resize layout
+        window.addEventListener('resize', () => {
+            confCanvas.width = window.innerWidth;
+            confCanvas.height = window.innerHeight;
+            if(!document.getElementById('main-content').classList.contains('hide')) {
+                drawCanvas.width = drawCanvas.offsetWidth;
+                drawCanvas.height = drawCanvas.offsetHeight;
+                ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = 4;
+            }
+        });
+    </script>
+</body>
+</html>
